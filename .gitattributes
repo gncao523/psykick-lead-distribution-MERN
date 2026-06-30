@@ -1,0 +1,7 @@
+# Normalize line endings to LF so scripts run correctly on the Ubuntu VPS
+* text=auto eol=lf
+
+# Keep binary files untouched
+*.png binary
+*.jpg binary
+*.ico binary
