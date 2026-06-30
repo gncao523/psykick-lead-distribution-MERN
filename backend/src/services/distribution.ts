@@ -2,6 +2,7 @@ import { DateTime } from 'luxon';
 import type { Client, DistributionClient } from '@prisma/client';
 import { prisma } from '../lib/prisma';
 import { isClientOpen, startOfClientDay } from './availability';
+import { computeDeficits } from './deficit';
 
 type Membership = DistributionClient & { client: Client };
 
@@ -88,25 +89,31 @@ export async function selectClientForLead(
     return { clientId: null, evaluations };
   }
 
-  const totalSentToday = eligible.reduce((sum, e) => sum + e.sentToday, 0);
+  // Delegate the actual ranking to the pure, unit-tested deficit helper.
+  const ranked = computeDeficits(
+    eligible.map(({ membership, sentToday }) => ({
+      clientId: membership.clientId,
+      percentage: membership.percentage,
+      sentToday,
+    })),
+  );
 
-  let best: { clientId: number; deficit: number; sentToday: number } | null = null;
-  for (const { membership, sentToday } of eligible) {
-    const targetAfterLead = ((totalSentToday + 1) * membership.percentage) / 100;
-    const deficit = targetAfterLead - sentToday;
-
-    const evaluation = evaluations.find((e) => e.clientId === membership.clientId)!;
-    evaluation.targetAfterLead = targetAfterLead;
-    evaluation.deficit = deficit;
-
+  let best = ranked[0];
+  for (const candidate of ranked.slice(1)) {
     const better =
-      best === null ||
-      deficit > best.deficit ||
-      (deficit === best.deficit && sentToday < best.sentToday);
-    if (better) {
-      best = { clientId: membership.clientId, deficit, sentToday };
+      candidate.deficit > best.deficit ||
+      (candidate.deficit === best.deficit && candidate.sentToday < best.sentToday);
+    if (better) best = candidate;
+  }
+
+  // Backfill computed numbers onto the evaluation breakdown.
+  for (const r of ranked) {
+    const evaluation = evaluations.find((e) => e.clientId === r.clientId);
+    if (evaluation) {
+      evaluation.targetAfterLead = r.targetAfterLead;
+      evaluation.deficit = r.deficit;
     }
   }
 
-  return { clientId: best!.clientId, evaluations };
+  return { clientId: best.clientId, evaluations };
 }

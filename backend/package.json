@@ -11,6 +11,7 @@
     "migrate:dev": "prisma migrate dev",
     "migrate:deploy": "prisma migrate deploy",
     "seed": "ts-node --transpile-only prisma/seed.ts",
+    "test": "ts-node --transpile-only src/services/__tests__/logic.test.ts",
     "lint": "tsc --noEmit"
   },
   "prisma": {
