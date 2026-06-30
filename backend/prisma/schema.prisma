@@ -1,0 +1,101 @@
+// Prisma schema for the Lead Distribution Platform.
+// Database: MySQL.
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "mysql"
+  url      = env("DATABASE_URL")
+}
+
+/// Allowed lifecycle states for a lead.
+enum LeadStatus {
+  sent
+  unsent
+  duplicate
+  failed
+}
+
+/// Admin account that can log in to the dashboard.
+model User {
+  id        Int      @id @default(autoincrement())
+  email     String   @unique
+  password  String // bcrypt hash, never the plain password
+  name      String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+/// The single public lead-capture form. Only one row is ever allowed.
+model Form {
+  id           Int           @id @default(autoincrement())
+  name         String
+  slug         String        @unique
+  createdAt    DateTime      @default(now())
+  distribution Distribution?
+  leads        Lead[]
+}
+
+/// The single distribution rule set, attached to the one form.
+model Distribution {
+  id        Int                  @id @default(autoincrement())
+  name      String
+  formId    Int                  @unique
+  form      Form                 @relation(fields: [formId], references: [id], onDelete: Cascade)
+  createdAt DateTime             @default(now())
+  clients   DistributionClient[]
+  leads     Lead[]
+}
+
+/// A receiving account (advertiser/company) that can be assigned leads.
+model Client {
+  id          Int                  @id @default(autoincrement())
+  name        String
+  active      Boolean              @default(true)
+  dailyCap    Int                  @default(0) // 0 = unlimited
+  timezone    String               @default("UTC") // IANA tz, e.g. "Asia/Manila"
+  openTime    String               @default("09:00") // "HH:mm" in client timezone
+  closeTime   String               @default("18:00") // "HH:mm" in client timezone
+  workingDays String               @default("1,2,3,4,5") // ISO weekdays 1=Mon..7=Sun
+  createdAt   DateTime             @default(now())
+  updatedAt   DateTime             @updatedAt
+  memberships DistributionClient[]
+  leads       Lead[]
+}
+
+/// Join row: a client's settings inside the distribution (share + active flag).
+model DistributionClient {
+  id             Int          @id @default(autoincrement())
+  distributionId Int
+  clientId       Int
+  percentage     Float        @default(0)
+  active         Boolean      @default(true)
+  distribution   Distribution @relation(fields: [distributionId], references: [id], onDelete: Cascade)
+  client         Client       @relation(fields: [clientId], references: [id], onDelete: Cascade)
+
+  @@unique([distributionId, clientId])
+}
+
+/// A lead captured from the public form.
+model Lead {
+  id             Int           @id @default(autoincrement())
+  name           String
+  email          String // normalized: trimmed + lowercased
+  phone          String?
+  ipAddress      String?
+  formName       String
+  status         LeadStatus    @default(unsent)
+  formId         Int?
+  distributionId Int?
+  clientId       Int?
+  form           Form?         @relation(fields: [formId], references: [id], onDelete: SetNull)
+  distribution   Distribution? @relation(fields: [distributionId], references: [id], onDelete: SetNull)
+  client         Client?       @relation(fields: [clientId], references: [id], onDelete: SetNull)
+  createdAt      DateTime      @default(now())
+
+  @@index([email])
+  @@index([status])
+  @@index([clientId])
+}
