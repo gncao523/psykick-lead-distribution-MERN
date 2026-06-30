@@ -14,5 +14,5 @@ export function signToken(payload: AuthTokenPayload): string {
 
 /** Verify and decode a JWT, throwing if it is invalid or expired. */
 export function verifyToken(token: string): AuthTokenPayload {
-  return jwt.verify(token, env.jwtSecret) as AuthTokenPayload;
+  return jwt.verify(token, env.jwtSecret) as unknown as AuthTokenPayload;
 }
