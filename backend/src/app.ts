@@ -4,6 +4,7 @@ import morgan from 'morgan';
 import { env, isProduction } from './config/env';
 import routes from './routes';
 import { notFoundHandler, errorHandler } from './middleware/errorHandler';
+import { securityHeaders } from './middleware/securityHeaders';
 
 export function createApp() {
   const app = express();
@@ -13,6 +14,7 @@ export function createApp() {
     app.set('trust proxy', true);
   }
 
+  app.use(securityHeaders);
   app.use(express.json());
   app.use(express.urlencoded({ extended: true }));
   app.use(morgan(isProduction ? 'combined' : 'dev'));
