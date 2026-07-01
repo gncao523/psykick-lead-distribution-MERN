@@ -1,0 +1,17 @@
+{
+  "name": "psykick-lead-distribution",
+  "version": "1.0.0",
+  "description": "Lead Distribution Platform monorepo (Next.js frontend + Express/Prisma backend)",
+  "private": true,
+  "scripts": {
+    "install:all": "npm --prefix backend install && npm --prefix frontend install",
+    "build:backend": "npm --prefix backend run build",
+    "build:frontend": "npm --prefix frontend run build",
+    "build:all": "npm run build:backend && npm run build:frontend",
+    "migrate:deploy": "npm --prefix backend run migrate:deploy",
+    "seed": "npm --prefix backend run seed",
+    "test": "npm --prefix backend test",
+    "start:pm2": "pm2 start ecosystem.config.js",
+    "smoke": "node scripts/smoke.mjs"
+  }
+}
