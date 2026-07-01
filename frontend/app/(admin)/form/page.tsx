@@ -65,9 +65,9 @@ export default function FormPage() {
               </code>
               <CopyButton text={`${publicUrl}/${form.slug}`} />
               <a
-                href={`/${form.slug}`}
+                href={`${publicUrl}/${form.slug}`}
                 target="_blank"
-                rel="noreferrer"
+                rel="noopener noreferrer"
                 className="btn-secondary"
               >
                 Open
