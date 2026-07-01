@@ -5,6 +5,7 @@ import { api } from '@/lib/api';
 import type { Form } from '@/lib/types';
 import PageHeader from '@/components/PageHeader';
 import { Loading, ErrorState, Banner } from '@/components/States';
+import CopyButton from '@/components/CopyButton';
 
 export default function FormPage() {
   const [form, setForm] = useState<Form | null>(null);
@@ -62,6 +63,7 @@ export default function FormPage() {
               <code className="flex-1 rounded-md border border-slate-200 bg-slate-50 px-3 py-2 text-sm">
                 {publicUrl}/{form.slug}
               </code>
+              <CopyButton text={`${publicUrl}/${form.slug}`} />
               <a
                 href={`/${form.slug}`}
                 target="_blank"
